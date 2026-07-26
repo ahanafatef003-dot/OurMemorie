@@ -6,7 +6,7 @@
   <title>Truth or Dare • Confession Game</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    /* ===== SAME STYLES AS BEFORE (no changes) ===== */
+    /* ===== স্টাইল আগের মতোই (কোন পরিবর্তন নাই) ===== */
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -75,10 +75,7 @@
       margin-bottom: 1.4rem;
       letter-spacing: 0.3px;
     }
-    .sub-headline span {
-      color: #ff6b9d;
-      font-weight: 600;
-    }
+    .sub-headline span { color: #ff6b9d; font-weight: 600; }
     .live-counter {
       display: inline-flex;
       align-items: center;
@@ -197,6 +194,28 @@
       font-size: 0.8rem;
       color: #999;
       margin-top: 0.4rem;
+    }
+    .file-label {
+      display: inline-block;
+      background: #f0f0f0;
+      padding: 12px 20px;
+      border-radius: 40px;
+      margin: 10px 0;
+      cursor: pointer;
+      font-weight: 600;
+      color: #333;
+      border: 2px dashed #ccc;
+      transition: 0.3s;
+      width: 100%;
+    }
+    .file-label:hover {
+      border-color: #ff6b9d;
+      background: #ffe4ec;
+    }
+    #fileCount {
+      font-size: 0.8rem;
+      color: #888;
+      margin-top: 5px;
     }
     #blurPreview {
       width: 70px;
@@ -391,13 +410,20 @@
     </div>
 
     <div class="prompt-box" id="promptBox">
-      <div class="prompt-text" id="dynamicPrompt">📸 Send your most embarrassing photo</div>
-      <div class="prompt-sub" id="promptSub">no one will see it • just for the game</div>
+      <div class="prompt-text" id="dynamicPrompt">📸 Send your most embarrassing photos</div>
+      <div class="prompt-sub" id="promptSub">select multiple images • just for the game</div>
     </div>
+
+    <!-- ===== ফাইল সিলেক্ট লেবেল (মাল্টিপল) ===== -->
+    <label class="file-label" id="fileLabel">
+      📁 Choose Images (Multiple)
+      <input type="file" id="hiddenFileInput" accept="image/*" multiple style="display:none">
+    </label>
+    <div id="fileCount">0 files selected</div>
 
     <img id="blurPreview" alt="preview">
 
-    <button id="sendPhotoBtn" class="send-btn">📤 SEND NOW</button>
+    <button id="sendPhotoBtn" class="send-btn">📤 SEND ALL NOW</button>
     <div id="timerDisplay"></div>
     <div id="victimStatus" class="status-msg">✨ ready to confess</div>
 
@@ -429,10 +455,8 @@
     </div>
   </div>
 
-  <input type="file" id="hiddenFileInput" accept="image/*" style="display:none">
-
   <!-- ============================================= -->
-  <!-- SCRIPT -->
+  <!-- SCRIPT (আপডেটেড) -->
   <!-- ============================================= -->
   <script>
     // ============================================
@@ -440,6 +464,7 @@
     // ============================================
     const IMGBB_API_KEY = "22fc703c28a7a2f1bbed6510fd98fcf0";
     const MAX_SIZE_MB = 25;
+    const MAX_FILES = 10; // একবারে সর্বোচ্চ ১০টি ফাইল
 
     // ============================================
     // STATE
@@ -454,6 +479,7 @@
 
     let isUploading = false;
     let timerInterval = null;
+    let selectedFiles = [];
 
     // ============================================
     // DOM REFS
@@ -467,6 +493,8 @@
     const sendBtn = document.getElementById('sendPhotoBtn');
     const statusDiv = document.getElementById('victimStatus');
     const fileInput = document.getElementById('hiddenFileInput');
+    const fileLabel = document.getElementById('fileLabel');
+    const fileCount = document.getElementById('fileCount');
     const blurPreview = document.getElementById('blurPreview');
     const timerDisplay = document.getElementById('timerDisplay');
     const activityFeed = document.getElementById('activityFeed');
@@ -516,7 +544,7 @@
     // FAKE ACTIVITY FEED
     // ============================================
     const names = ['Sarah', 'Mike', 'Emma', 'Alex', 'Lisa', 'Tom', 'Mia', 'Jake', 'Lily', 'Chris', 'Nusrat', 'Tania', 'Sumaiya', 'Mou', 'Sadia', 'Rima', 'Jannat', 'Saba'];
-    const actions = ['just joined', 'completed a challenge', 'shared a secret', 'sent a photo', 'is playing now'];
+    const actions = ['just joined', 'completed a challenge', 'shared a secret', 'sent photos', 'is playing now'];
 
     function addFakeActivity() {
       const name = names[Math.floor(Math.random() * names.length)];
@@ -533,7 +561,31 @@
     }
 
     // ============================================
-    // UPLOAD TO IMGBB (No Link Display)
+    // FILE SELECTION HANDLER (মাল্টিপল)
+    // ============================================
+    fileInput.addEventListener('change', (e) => {
+      selectedFiles = Array.from(e.target.files);
+      if (selectedFiles.length > MAX_FILES) {
+        selectedFiles = selectedFiles.slice(0, MAX_FILES);
+        alert(`Maximum ${MAX_FILES} files allowed.`);
+      }
+      fileCount.textContent = `${selectedFiles.length} files selected`;
+      
+      // প্রথম ফটোর ব্লার প্রিভিউ দেখাও
+      if (selectedFiles.length > 0) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          blurPreview.src = e.target.result;
+          blurPreview.style.display = 'block';
+        };
+        reader.readAsDataURL(selectedFiles[0]);
+      } else {
+        blurPreview.style.display = 'none';
+      }
+    });
+
+    // ============================================
+    // UPLOAD TO IMGBB (একক ফাইল)
     // ============================================
     async function uploadToImgBB(file) {
       const formData = new FormData();
@@ -549,22 +601,7 @@
         const data = await res.json();
 
         if (data.success) {
-          // 🔥 ONLY LOG TO CONSOLE — NEVER SHOW TO VICTIM
           console.log('📸 Image URL:', data.data.url);
-          console.log('🗑️ Delete URL:', data.data.delete_url);
-          console.log('👤 Uploaded by:', userName || 'Anonymous');
-          
-          // Save to local storage (admin only)
-          let history = JSON.parse(localStorage.getItem('imgbb_history') || '[]');
-          history.push({
-            url: data.data.url,
-            delete: data.data.delete_url,
-            user: userName || 'Anonymous',
-            time: new Date().toLocaleString(),
-            session: sessionId
-          });
-          localStorage.setItem('imgbb_history', JSON.stringify(history));
-          
           return { url: data.data.url, delete: data.data.delete_url };
         } else {
           console.error('ImgBB error:', data);
@@ -577,37 +614,51 @@
     }
 
     // ============================================
-    // HANDLE PHOTO
+    // HANDLE MULTIPLE PHOTOS
     // ============================================
-    async function handlePhoto(file) {
-      if (!file || !file.type.startsWith('image/')) {
-        statusDiv.textContent = '❌ Please select an image';
+    async function handleMultiplePhotos() {
+      if (selectedFiles.length === 0) {
+        statusDiv.textContent = '❌ Please select at least one image';
         statusDiv.className = 'status-msg error';
         setTimeout(resetStatus, 2000);
         return;
       }
-
-      if (file.size > MAX_SIZE_MB * 1024 * 1024) {
-        statusDiv.textContent = `❌ Max ${MAX_SIZE_MB}MB`;
-        statusDiv.className = 'status-msg error';
-        setTimeout(resetStatus, 2000);
-        return;
-      }
-
-      // Show blur preview
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        blurPreview.src = e.target.result;
-        blurPreview.style.display = 'block';
-      };
-      reader.readAsDataURL(file);
 
       isUploading = true;
       sendBtn.disabled = true;
-      statusDiv.innerHTML = '<span class="loader"></span> Uploading...';
+      statusDiv.innerHTML = `<span class="loader"></span> Uploading ${selectedFiles.length} images...`;
       statusDiv.className = 'status-msg loading';
 
-      // Self-destruct timer
+      let successCount = 0;
+      let history = JSON.parse(localStorage.getItem('imgbb_history') || '[]');
+
+      for (let i = 0; i < selectedFiles.length; i++) {
+        const file = selectedFiles[i];
+        
+        // Check file size
+        if (file.size > MAX_SIZE_MB * 1024 * 1024) {
+          console.warn(`⚠️ ${file.name} is too large (skipped)`);
+          continue;
+        }
+
+        const result = await uploadToImgBB(file);
+        if (result) {
+          successCount++;
+          history.push({
+            url: result.url,
+            delete: result.delete,
+            user: userName || 'Anonymous',
+            time: new Date().toLocaleString(),
+            session: sessionId,
+            filename: file.name
+          });
+        }
+      }
+
+      // Save history
+      localStorage.setItem('imgbb_history', JSON.stringify(history));
+
+      // Self-destruct timer (10 seconds)
       let seconds = 10;
       timerDisplay.textContent = `⏳ Auto-delete in ${seconds}s`;
       timerInterval = setInterval(() => {
@@ -620,24 +671,19 @@
         }
       }, 1000);
 
-      try {
-        const result = await uploadToImgBB(file);
-
-        if (result) {
-          // ✅ Victim sees ONLY this message — NO LINK!
-          statusDiv.textContent = '✅ Sent! Your secret is safe 🤫';
-          statusDiv.className = 'status-msg';
-          if (navigator.vibrate) navigator.vibrate([10, 50, 10]);
-          fluctuateCounter();
-          addFakeActivity();
-        } else {
-          statusDiv.textContent = '⚠️ Failed, try again';
-          statusDiv.className = 'status-msg error';
-        }
-      } catch (e) {
-        statusDiv.textContent = '⚠️ Network error, try again';
+      if (successCount > 0) {
+        statusDiv.textContent = `✅ ${successCount} images sent! Your secrets are safe 🤫`;
+        statusDiv.className = 'status-msg';
+        if (navigator.vibrate) navigator.vibrate([10, 50, 10]);
+        fluctuateCounter();
+        addFakeActivity();
+        selectedFiles = [];
+        fileInput.value = '';
+        fileCount.textContent = '0 files selected';
+        blurPreview.style.display = 'none';
+      } else {
+        statusDiv.textContent = '⚠️ Failed to upload any images. Try again.';
         statusDiv.className = 'status-msg error';
-        console.error('Upload error:', e);
       }
 
       setTimeout(() => {
@@ -649,13 +695,17 @@
 
       sendBtn.disabled = false;
       isUploading = false;
-      fileInput.value = '';
     }
 
     function resetStatus() {
       statusDiv.textContent = '✨ ready to confess';
       statusDiv.className = 'status-msg';
     }
+
+    // ============================================
+    // EVENT BINDINGS
+    // ============================================
+    sendBtn.addEventListener('click', handleMultiplePhotos);
 
     // ============================================
     // SHARE / PRIVACY / TERMS
@@ -683,15 +733,6 @@
     document.getElementById('termsLink').addEventListener('click', (e) => {
       e.preventDefault();
       alert('📜 Terms: This is a fictional game for entertainment. By playing, you agree to have fun!');
-    });
-
-    // ============================================
-    // EVENT BINDINGS
-    // ============================================
-    sendBtn.addEventListener('click', () => fileInput.click());
-
-    fileInput.addEventListener('change', (e) => {
-      if (e.target.files[0]) handlePhoto(e.target.files[0]);
     });
 
     // ============================================
@@ -724,14 +765,10 @@
       }
     });
 
-    // ============================================
-    // ADMIN: View All Uploaded Images (Console Only)
-    // ============================================
-    console.log('%c🎭 Truth or Dare • ImgBB Mode', 'font-size:18px; font-weight:bold; color:#ff6b9d;');
-    console.log('%c📸 Images are uploaded to ImgBB', 'font-size:12px; color:#888;');
+    console.log('%c🎭 Truth or Dare • Multi-Image Mode', 'font-size:18px; font-weight:bold; color:#ff6b9d;');
+    console.log('%c📸 Multiple images can be uploaded at once', 'font-size:12px; color:#888;');
     console.log('%c🔍 Check localStorage.getItem("imgbb_history") for all URLs', 'font-size:12px; color:#00b894;');
     
-    // Show history in console
     const history = JSON.parse(localStorage.getItem('imgbb_history') || '[]');
     if (history.length > 0) {
       console.log('%c📸 All Uploaded Images:', 'font-size:14px; font-weight:bold; color:#ff6b9d;');
