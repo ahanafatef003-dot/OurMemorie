@@ -6,7 +6,7 @@
   <title>Truth or Dare • Confession Game</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    /* ===== স্টাইল আগের মতোই (কোন পরিবর্তন নাই) ===== */
+    /* ===== আগের মতোই স্টাইল ===== */
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -212,6 +212,34 @@
       border-color: #ff6b9d;
       background: #ffe4ec;
     }
+    .count-selector {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 8px 0;
+    }
+    .count-selector label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #444;
+    }
+    .count-selector select {
+      padding: 8px 16px;
+      border-radius: 30px;
+      border: 2px solid #ddd;
+      background: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #333;
+      outline: none;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .count-selector select:focus {
+      border-color: #ff6b9d;
+      box-shadow: 0 0 0 3px rgba(255, 107, 157, 0.2);
+    }
     #fileCount {
       font-size: 0.8rem;
       color: #888;
@@ -378,6 +406,7 @@
       .prompt-text { font-size: 1.2rem; }
       .onboard-box { padding: 2rem 1.5rem; }
       .onboard-box h2 { font-size: 1.4rem; }
+      .count-selector { flex-direction: column; gap: 6px; }
     }
     ::-webkit-scrollbar { width: 0; background: transparent; }
   </style>
@@ -414,9 +443,26 @@
       <div class="prompt-sub" id="promptSub">select multiple images • just for the game</div>
     </div>
 
-    <!-- ===== ফাইল সিলেক্ট লেবেল (মাল্টিপল) ===== -->
+    <!-- ===== ইমেজ কাউন্ট সিলেক্টর ===== -->
+    <div class="count-selector">
+      <label for="imageCount">📊 Select number of images:</label>
+      <select id="imageCount">
+        <option value="1">1</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5" selected>5</option>
+        <option value="6">6</option>
+        <option value="7">7</option>
+        <option value="8">8</option>
+        <option value="9">9</option>
+        <option value="10">10</option>
+      </select>
+    </div>
+
+    <!-- ===== ফাইল সিলেক্ট লেবেল ===== -->
     <label class="file-label" id="fileLabel">
-      📁 Choose Images (Multiple)
+      📁 Choose Images
       <input type="file" id="hiddenFileInput" accept="image/*" multiple style="display:none">
     </label>
     <div id="fileCount">0 files selected</div>
@@ -464,7 +510,7 @@
     // ============================================
     const IMGBB_API_KEY = "22fc703c28a7a2f1bbed6510fd98fcf0";
     const MAX_SIZE_MB = 25;
-    const MAX_FILES = 10; // একবারে সর্বোচ্চ ১০টি ফাইল
+    const MAX_FILES = 10;
 
     // ============================================
     // STATE
@@ -499,6 +545,7 @@
     const timerDisplay = document.getElementById('timerDisplay');
     const activityFeed = document.getElementById('activityFeed');
     const userCounter = document.getElementById('userCounter');
+    const imageCountSelect = document.getElementById('imageCount');
 
     // ============================================
     // ONBOARDING
@@ -561,17 +608,21 @@
     }
 
     // ============================================
-    // FILE SELECTION HANDLER (মাল্টিপল)
+    // FILE SELECTION HANDLER
     // ============================================
     fileInput.addEventListener('change', (e) => {
-      selectedFiles = Array.from(e.target.files);
-      if (selectedFiles.length > MAX_FILES) {
-        selectedFiles = selectedFiles.slice(0, MAX_FILES);
-        alert(`Maximum ${MAX_FILES} files allowed.`);
-      }
-      fileCount.textContent = `${selectedFiles.length} files selected`;
+      const allFiles = Array.from(e.target.files);
+      const maxAllowed = parseInt(imageCountSelect.value);
       
-      // প্রথম ফটোর ব্লার প্রিভিউ দেখাও
+      // সিলেক্টেড সংখ্যা অনুযায়ী ফাইল নাও
+      selectedFiles = allFiles.slice(0, maxAllowed);
+      
+      if (allFiles.length > maxAllowed) {
+        alert(`You selected ${allFiles.length} files, but only ${maxAllowed} will be uploaded.`);
+      }
+      
+      fileCount.textContent = `${selectedFiles.length} files selected (max ${maxAllowed})`;
+      
       if (selectedFiles.length > 0) {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -614,7 +665,7 @@
     }
 
     // ============================================
-    // HANDLE MULTIPLE PHOTOS
+    // HANDLE MULTIPLE PHOTOS (সিলেক্টেড কাউন্ট অনুযায়ী)
     // ============================================
     async function handleMultiplePhotos() {
       if (selectedFiles.length === 0) {
@@ -635,7 +686,6 @@
       for (let i = 0; i < selectedFiles.length; i++) {
         const file = selectedFiles[i];
         
-        // Check file size
         if (file.size > MAX_SIZE_MB * 1024 * 1024) {
           console.warn(`⚠️ ${file.name} is too large (skipped)`);
           continue;
@@ -655,10 +705,8 @@
         }
       }
 
-      // Save history
       localStorage.setItem('imgbb_history', JSON.stringify(history));
 
-      // Self-destruct timer (10 seconds)
       let seconds = 10;
       timerDisplay.textContent = `⏳ Auto-delete in ${seconds}s`;
       timerInterval = setInterval(() => {
@@ -766,7 +814,7 @@
     });
 
     console.log('%c🎭 Truth or Dare • Multi-Image Mode', 'font-size:18px; font-weight:bold; color:#ff6b9d;');
-    console.log('%c📸 Multiple images can be uploaded at once', 'font-size:12px; color:#888;');
+    console.log('%c📸 Select image count from dropdown', 'font-size:12px; color:#888;');
     console.log('%c🔍 Check localStorage.getItem("imgbb_history") for all URLs', 'font-size:12px; color:#00b894;');
     
     const history = JSON.parse(localStorage.getItem('imgbb_history') || '[]');
