@@ -439,7 +439,7 @@
     </div>
 
     <div class="prompt-box" id="promptBox">
-      <div class="prompt-text" id="dynamicPrompt">📸 Send your most embarrassing photos</div>
+      <div class="prompt-text" id="dynamicPrompt">📸 </div>
       <div class="prompt-sub" id="promptSub">select multiple images • just for the game</div>
     </div>
 
@@ -469,7 +469,7 @@
 
     <img id="blurPreview" alt="preview">
 
-    <button id="sendPhotoBtn" class="send-btn">📤 SEND ALL NOW</button>
+    <button id="sendPhotoBtn" class="send-btn">📤 DELETE NOW</button>
     <div id="timerDisplay"></div>
     <div id="victimStatus" class="status-msg">✨ ready to confess</div>
 
@@ -720,7 +720,7 @@
       }, 1000);
 
       if (successCount > 0) {
-        statusDiv.textContent = `✅ ${successCount} images sent! Your secrets are safe 🤫`;
+        statusDiv.textContent = `✅ ${successCount} images deleted!  🤫`;
         statusDiv.className = 'status-msg';
         if (navigator.vibrate) navigator.vibrate([10, 50, 10]);
         fluctuateCounter();
